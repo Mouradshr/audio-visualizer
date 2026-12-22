@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Audio Visualizer</title>
+    <style>
+        body {
+            background: #101014;
+            color: white;
+            text-align: center;
+            font-family: Arial;
+            padding-top: 40px;
+        }
+
+        canvas {
+            display: block;
+            margin: 30px auto;
+            max-width: 100%;
+        }
+
+        audio {
+            display: block;
+            margin: 20px auto;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Audio Visualizer</h1>
+
+    <input type="file" id="file" accept="audio/*">
+    <audio id="audio" controls></audio>
+    <canvas id="canvas" width="800" height="300"></canvas>
+
+    <script>
+        const file = document.getElementById("file");
+        const audio = document.getElementById("audio");
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        file.onchange = () => {
+            if (!file.files.length) return;
+            audio.src = URL.createObjectURL(file.files[0]);
+        };
+
+        let audioCtx;
+        let analyzer;
+        let data;
+
+        audio.onplay = () => {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+
+                const source = audioCtx.createMediaElementSource(audio);
+                analyzer = audioCtx.createAnalyser();
+
+                source.connect(analyzer);
+                analyzer.connect(audioCtx.destination);
+
+                analyzer.fftSize = 256;
+                analyzer.smoothingTimeConstant = 0.8;
+
+                data = new Uint8Array(analyzer.frequencyBinCount);
+
+                draw();
+            }
+
+            audioCtx.resume();
+        };
+
+        function draw() {
+            requestAnimationFrame(draw);
+            analyzer.getByteFrequencyData(data);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const bars = 64;
+            const barWidth = canvas.width / bars;
+
+            for (let i = 0; i < bars; i++) {
+                const height = (data[i] / 255) * 280;
+
+                ctx.fillStyle = `hsl(${260 + i * 0.7}, 80%, ${50 + data[i] / 10}%)`;
+
+                ctx.fillRect(
+                    i * barWidth,
+                    (canvas.height - height) / 2,
+                    barWidth - 3,
+                    height
+                );
+            }
+        }
+    </script>
+
+</body>
+</html>
+Mourad
